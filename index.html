@@ -2860,7 +2860,6 @@ function lsAside(s) {
   const L = LS.L, t = L.k != null ? T[L.k] : null;
   let h = '';
   if (s.t === 'pre') h = '<h3>لماذا نخمّن؟</h3><p>التخمين يهيّئ العين للقاعدة، ولا يُحسب عليك الخطأ؛ وتعرف الجواب في المثال المحلول.</p>';
-  else if (s.t === 'read' && t) { const tc = t.rows[0].filter(cl => cl.lines.flat().some(x => x.k === 'time')); if (tc.length) h = `<h3>ميزان هذا الدرس</h3>${tc.map(cl => `<div class="mz">${cellHTML(cl, true)}</div>`).join('')}`; }
   else if (s.t === 'worked') { const nt = L.blocks.concat(L.after || []).find(b => b.k === 'note' && b.t && b.t.length < 180); if (nt) h = `<h3>حاشية</h3><p>${nt.h || esc(nt.t)}</p>`; }
   else if (s.t === 'contrast' && t) { const hc = t.rows[0].filter(cl => cellText(cl).trim()); if (hc.length) h = `<h3>القاعدة في سطر</h3>${hc.map(cl => `<p>${cellHTML(cl, true)}</p>`).join('')}`; }
   else if (s.t === 'look') h = '<h3>العون يخفّ</h3><p>الحرف ملوّن هنا ليدلّك على موضع النظر. وفي المرحلة التالية يزول اللون.</p>';
