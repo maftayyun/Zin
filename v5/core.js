@@ -281,7 +281,7 @@ window.Z = (() => {
     if (!ZR) ZR = (async () => {
       if (!window.ort) await load(ORT + 'ort.wasm.min.js');
       ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = 1;
-      if (!window.ZF) await load('../assets/zf.js');
+      if (!window.ZF) await load('v5/zf.js');
       let last = 0;
       return ZF.load('t/m/', { progress: (got, total) => { ZP = { got, total }; const now = Date.now(); if (onProgress && now - last > 250) { last = now; onProgress(); } } });
     })().then(R => { ZP = null; if (onProgress) onProgress(); return R; }, e => { ZR = null; ZP = null; throw { model: true }; });

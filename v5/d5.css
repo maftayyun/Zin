@@ -1,7 +1,7 @@
 /* made by build.py from d4.css (#d4 read as #d5), then the reading inside an exercise; do not edit */
 /* The fourth version's lessons inside the site (d4.js), in the site's own colours and type: every rule is under #d5, and every
    colour is one of the site's tokens, so its light and dark themes hold here too. */
-@font-face{font-family:ZinQ4;src:url(../assets/zinq.woff2) format("woff2");font-display:block}
+@font-face{font-family:ZinQ4;src:url(zinq.woff2) format("woff2");font-display:block}
 #d5{display:block;padding-block:clamp(14px,3vw,28px) 0}
 #d5 .wrap{max-width:760px}
 #d5 p{margin:0}

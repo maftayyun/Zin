@@ -55,9 +55,11 @@ window.D5 = (() => {
   function approved(x) {
     const k = bare(x.w), r = RB[(x.ctx || '') + '|' + k] || RA[k] || near(x, k);
     if (!r) return x;
+    const said = shown(r.text);
+    // another ayah than the checker's: the exercise stays as the checker knows it, and the approved clip is heard beside it
+    if (x.zf && (!x.ay || bare(said) !== bare(x.ay.text))) return Object.assign({}, x, { appr: Object.assign({ said, marked: r.text }, r) });
     const y = Object.assign({}, x, { rec: r, au: 'r:' + r.code, recited: r.by === 'menshawi' });
     D.audio[y.au] = r.src;
-    const said = shown(r.text);
     if (!x.ay || bare(said) !== bare(x.ay.text)) { y.ay = null; y.zf = null; y.chk = null; y.said = said; y.marked = r.text; }
     return y;
   }
@@ -124,6 +126,7 @@ window.D5 = (() => {
       <p class="d4-how">${x.ay ? Z.ayahLabel(x) : x.said ? 'اقرأ كما تسمع' : 'اقرأ'}</p>
       <p class="d4-ay d4-sm${long ? ' d4-long' : ''}" lang="ar">${text}</p>
       <div class="d4-lis">${rd ? `<button type="button" class="btn${T.heard || T.rec ? '' : ' pri'}" data-d4="rd">${I.play}اسمع ${who}<small>${esc(whoS)}</small></button>` : ''}${mic}</div>
+      ${x.appr ? `<div class="d5-ap"><button type="button" class="btn" data-d4="ap">${I.play}اسمع ${x.appr.by === 'reader' ? 'سنية' : 'المنشاوي'}<small>في آية أخرى</small></button><p class="d4-ay d4-sm" lang="ar">${markOf(x.appr.marked)}</p></div>` : ''}
       ${!rd ? '<p class="d4-nor">لم تُسجَّل هذه القراءة بعد. اقرأها أنت، وقابلها بالقاعدة.</p>' : ''}
       ${T.on ? '<div class="d4-recng" role="status"><i></i><span>يُسجَّل الآن. اقرأ ثم أوقف.</span><span class="d4-sec" data-zsec></span><span class="d4-lv" data-zlv aria-hidden="true"><b></b></span></div>' : ''}
       ${T.msg ? `<div class="d4-nor" role="alert">${esc(T.msg)}</div>` : ''}
@@ -134,6 +137,7 @@ window.D5 = (() => {
   document.addEventListener('click', e => {
     const b = e.target.closest('#d5 [data-d4]'); if (!b || !T) return;
     const k = b.dataset.d4;
+    if (k === 'ap') return Z.play(x.appr.src);
     if (k === 'rd') { T.heard = true; draw(); return Z.play(T.reader()); }
     if (k === 'mic') { if (!T.on) { T.self = null; T.ans = null; } return T.mic(); }
     if (k === 'mine') return Z.play(T.rec.url);
