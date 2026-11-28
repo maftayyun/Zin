@@ -72,19 +72,36 @@ window.D5 = (() => {
     const qs = cell => cell ? cell.lines.flat().filter(u => u.k === 'q').map(u => u.t) : [];
     const rowWords = (k, r, c) => { const R = api.T[k] && api.T[k].rows[r]; if (!R) return []; return (c != null ? qs(R[c]) : []).concat(...R.map(qs)); };
     const cards = [s.c, s.q && s.q.card, s.cm, s.a, s.b].concat(s.vd || [], (s.items || []).map(i => i.c || (i.q && i.q.card))).filter(Boolean);
+    // the word the exercise shows, and only it: another word of its row is another example (find «مُحِيطٌۢ», not «لَيَطۡغَىٰٓ»)
+    if (s.f && s.f.w) add('', s.f.w);
+    // the worked example shows its row, the example cell first; its card may be about another cell of it
+    if (s.t === 'worked' && s.k != null && s.r != null) { rowWords(s.k, s.r).forEach(w => add('', w)); return out; }
     cards.forEach(c => (c.ex || []).forEach(w => add(c.ctx, w)));
-    cards.forEach(c => { if (c.k != null && c.r != null) rowWords(c.k, c.r, c.c).forEach(w => add(c.ctx, w)); });
-    if (s.f && s.f.k != null) rowWords(s.f.k, s.f.r).forEach(w => add('', w));
-    if (s.k != null && s.r != null) rowWords(s.k, s.r).forEach(w => add('', w));
     (s.pr || []).forEach(p => add('', p[0][0]));
+    if (out.length) return out;
+    cards.forEach(c => { if (c.k != null && c.r != null) rowWords(c.k, c.r, c.c).forEach(w => add(c.ctx, w)); });
+    if (s.k != null && s.r != null) rowWords(s.k, s.r).forEach(w => add('', w));
     // a game over several words (sort): its lesson's table, row by row
     if (!out.length && L.k != null && api.T[L.k]) api.T[L.k].rows.slice(1).forEach((_, r) => rowWords(L.k, r + 1).forEach(w => add('', w)));
     return out;
   }
+  /* only the words the step's card shows: the card is what the learner reads, and a word of its row or card that it does not
+     show is another example (the worked example of «ٱلۡفَلَقِ» is not «خَلَقۡنَا»). With none of them shown, the card's own words */
+  function shownOf(ws, card) {
+    const big = card && card.querySelector('.big, .q'), t = big ? bare(big.textContent) : '';
+    if (!t) return ws;
+    const own = ws.filter(([, w]) => { const b = bare(w); return b && t.includes(b); });
+    if (own.length) return own;
+    const q = (big.textContent.match(/[\u0621-\u064A\u0671][\u0621-\u0670\u0671\u06D6-\u06ED]*/g) || []).filter(w => w.length > 1);
+    return q.length ? [['', q.join(' ')]] : ws;
+  }
   // the reading of an exercise: its own context first, al-Minshawi's ayah before one to record alone
   function itemFor(ws) {
-    const tries = [ws.map(([c, w]) => BY[c + '|' + N(w)]), ws.flatMap(([, w]) => ANY[N(w)] || [])].map(a => a.filter(Boolean));
-    for (const pool of tries) { const x = pool.find(x => x.au && D.audio[x.au]) || pool.find(x => x.zf); if (x) return x; }
+    // word by word in the exercise's order, so the word it shows comes before the others
+    for (const [c, w] of ws) {
+      const pool = [BY[c + '|' + N(w)]].concat(ANY[N(w)] || []).filter(Boolean);
+      const x = pool.find(x => x.au && D.audio[x.au]) || pool.find(x => x.zf); if (x) return x;
+    }
     return null;
   }
   // the exercises, once the rule is taught (a guess before the teaching is not one of them)
@@ -97,7 +114,8 @@ window.D5 = (() => {
     if (k !== key) {
       if (T && T.on) T.mic(); Z.stop();
       key = k; T = null; x = null;
-      if (s && READS.has(s.t)) { x = itemFor(wordsOf(s, LS.L, api)); if (x) x = approved(x); if (x) { T = Z.sitting({ id: 'd5' }, [x], draw); T.n = 46; T.load(); } }
+      if (s && READS.has(s.t)) { const ws = shownOf(wordsOf(s, LS.L, api), card); x = itemFor(ws); if (x) x = approved(x);
+      else if (ws.length) { const y = approved({ w: ws[0][1], ctx: ws[0][0] }); x = y.rec ? y : null; } if (x) { T = Z.sitting({ id: 'd5' }, [x], draw); T.n = 46; T.load(); } }
     }
     if (!T || !card) return;
     // answered: the step's own button goes on to the next step (not the worked example's next stage); then it stays open
