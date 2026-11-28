@@ -29,6 +29,25 @@ window.D5 = (() => {
     put(x, ctx, w);
   });
 
+  /* the approved recording (rec.js, 20 November 2026): for an exercise whose word is one of its codes, its clip is what is
+     heard (the reader, else al-Minshawi as cut for it) and its text what is shown. The checker stays only where that text is the
+     ayah the checker's sounds were built for; else the reading is judged by ear */
+  const LT = /[\u0621-\u063A\u0641-\u064A\u0671]/g, bare = t => (String(t || '').match(LT) || []).join('').replace(/\u0671/g, '\u0627');
+  const RB = {}, RA = {};
+  Object.entries(window.REC || {}).forEach(([code, r]) => { const k = bare(r.w); if (!k) return; const o = Object.assign({ code }, r);
+    if (!RB[r.ctx + '|' + k] || r.by === 'reader') RB[r.ctx + '|' + k] = o; if (!RA[k] || r.by === 'reader') RA[k] = o; });
+  const shown = t => String(t || '').replace(/[⟦⟧]/g, '').replace(/\s*[٠-٩]+\s*$/, '').trim();
+  function approved(x) {
+    const k = bare(x.w), r = RB[(x.ctx || '') + '|' + k] || RA[k];
+    if (!r) return x;
+    const y = Object.assign({}, x, { rec: r, au: 'r:' + r.code, recited: r.by === 'menshawi' });
+    D.audio[y.au] = r.src;
+    const said = shown(r.text);
+    if (!x.ay || bare(said) !== bare(x.ay.text)) { y.ay = null; y.zf = null; y.chk = null; y.said = said; y.marked = r.text; }
+    return y;
+  }
+  const markOf = t => esc(String(t || '').replace(/\s*[٠-٩]+\s*$/, '')).replace(/⟦/g, '<mark class="ex">').replace(/⟧/g, '</mark>');
+
   // the words an exercise is about, as its cards and table rows write them
   function wordsOf(s, L, api) {
     const out = [], add = (ctx, w) => { if (w) out.push([ctx || '', w]); };
@@ -61,7 +80,7 @@ window.D5 = (() => {
     if (k !== key) {
       if (T && T.on) T.mic(); Z.stop();
       key = k; T = null; x = null;
-      if (s && READS.has(s.t)) { x = itemFor(wordsOf(s, LS.L, api)); if (x) { T = Z.sitting({ id: 'd5' }, [x], draw); T.n = 46; T.load(); } }
+      if (s && READS.has(s.t)) { x = itemFor(wordsOf(s, LS.L, api)); if (x) x = approved(x); if (x) { T = Z.sitting({ id: 'd5' }, [x], draw); T.n = 46; T.load(); } }
     }
     if (!T || !card) return;
     // answered: the step's own button goes on to the next step (not the worked example's next stage); then it stays open
@@ -81,15 +100,16 @@ window.D5 = (() => {
     const box = document.getElementById('d5'); if (!box || !T) return;
     const f = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.d4 : '';
     const rd = !!T.reader(), chip = x.ctx ? `<span class="d4-cx d4-${x.ctx}">${CTX[x.ctx]}</span>` : '';
-    const text = x.ay ? Z.ayahLit(x) : esc(x.w), long = (x.ay ? x.ay.text : x.w).length > 60;
+    const text = x.ay ? Z.ayahLit(x) : x.said ? markOf(x.marked) : esc(x.w), long = (x.ay ? x.ay.text : x.said || x.w).length > 60;
+    const who = x.rec ? (x.rec.by === 'reader' ? 'القارئة' : 'المنشاوي') : 'المنشاوي', whoS = x.rec && x.rec.by === 'reader' ? 'سنية' : Z.TMP;
     const mic = T.on ? `<button type="button" class="btn pri d4-on" data-d4="mic">${I.stop}أوقف</button>`
       : `<button type="button" class="btn${rd && !T.heard && !T.rec ? '' : ' pri'}" data-d4="mic">${I.mic}${T.rec ? 'اقرأ مرة أخرى' : 'اقرأ'}</button>`;
     box.innerHTML = `<div class="d5-h"><b>اقرأها في آيتها</b>${chip}</div>
       ${steps()}
-      <p class="d4-how">${x.ay ? Z.ayahLabel(x) : 'اقرأ'}</p>
+      <p class="d4-how">${x.ay ? Z.ayahLabel(x) : x.said ? 'اقرأ كما تسمع' : 'اقرأ'}</p>
       <p class="d4-ay d4-sm${long ? ' d4-long' : ''}" lang="ar">${text}</p>
-      <div class="d4-lis">${rd ? `<button type="button" class="btn${T.heard || T.rec ? '' : ' pri'}" data-d4="rd">${I.play}اسمع المنشاوي<small>${esc(Z.TMP)}</small></button>` : ''}${mic}</div>
-      ${!rd ? '<p class="d4-nor">لم يُسجَّل المنشاوي لهذه القراءة. اقرأها أنت، وقابلها بالقاعدة.</p>' : ''}
+      <div class="d4-lis">${rd ? `<button type="button" class="btn${T.heard || T.rec ? '' : ' pri'}" data-d4="rd">${I.play}اسمع ${who}<small>${esc(whoS)}</small></button>` : ''}${mic}</div>
+      ${!rd ? '<p class="d4-nor">لم تُسجَّل هذه القراءة بعد. اقرأها أنت، وقابلها بالقاعدة.</p>' : ''}
       ${T.on ? '<div class="d4-recng" role="status"><i></i><span>يُسجَّل الآن. اقرأ ثم أوقف.</span><span class="d4-sec" data-zsec></span><span class="d4-lv" data-zlv aria-hidden="true"><b></b></span></div>' : ''}
       ${T.msg ? `<div class="d4-nor" role="alert">${esc(T.msg)}</div>` : ''}
       ${!Z.canRec ? '<div class="d4-nor">هذا المتصفح لا يسجّل الصوت. افتح الصفحة في Safari أو Chrome.</div>' : ''}

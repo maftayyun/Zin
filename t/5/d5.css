@@ -169,3 +169,4 @@
 #d5 .d4-lis .btn small{display:block;width:100%}
 #d5 .d4-ear{border-radius:var(--r,8px);box-shadow:none}
 #d5 .d4-chk{border-radius:var(--r,8px)}
+#d5 .d4-ay mark.ex{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:2px;text-underline-offset:12px}
