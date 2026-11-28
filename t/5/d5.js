@@ -32,13 +32,28 @@ window.D5 = (() => {
   /* the approved recording (rec.js, 20 November 2026): for an exercise whose word is one of its codes, its clip is what is
      heard (the reader, else al-Minshawi as cut for it) and its text what is shown. The checker stays only where that text is the
      ayah the checker's sounds were built for; else the reading is judged by ear */
-  const LT = /[\u0621-\u063A\u0641-\u064A\u0671]/g, bare = t => (String(t || '').match(LT) || []).join('').replace(/\u0671/g, '\u0627');
+  const LT = /[\u0621-\u063A\u0641-\u064A\u0671]/g, bare = t => (String(t || '').match(LT) || []).join('').replace(/[\u0671\u0622]/g, '\u0627');
   const RB = {}, RA = {};
   Object.entries(window.REC || {}).forEach(([code, r]) => { const k = bare(r.w); if (!k) return; const o = Object.assign({ code }, r);
     if (!RB[r.ctx + '|' + k] || r.by === 'reader') RB[r.ctx + '|' + k] = o; if (!RA[k] || r.by === 'reader') RA[k] = o; });
   const shown = t => String(t || '').replace(/[⟦⟧]/g, '').replace(/\s*[٠-٩]+\s*$/, '').trim();
+  /* where the exercise writes its word otherwise than the code's marked word (the book's spelling of the seven nouns, or a
+     marked word shorter or longer than the exercise's), the code is found by the ayah: its text holds the exercise's words in
+     order. The two nouns the book spells unlike the mushaf are named for their codes */
+  const na = t => t.replace(/\u0627/g, ''); // the mushaf writes many an alif small, the exercise in full
+  const BOOK = { 'ابنة': 'L6-E-20-B', 'اثنتان': 'L6-E-05-B' };
+  const RL = Object.entries(window.REC || {}).map(([code, r]) => Object.assign({ code, bt: na(bare(r.text)), bw: na(bare(r.w)) }, r));
+  function near(x, k) {
+    if (BOOK[k] && window.REC[BOOK[k]]) return Object.assign({ code: BOOK[k] }, window.REC[BOOK[k]]);
+    k = na(k); if (k.length % 2 === 0 && k.slice(0, k.length / 2) === k.slice(k.length / 2)) k = k.slice(0, k.length / 2); // a pair said twice
+    if (k.length < 3) return null;
+    const c = RL.filter(r => r.bt.includes(k) && (r.bw.includes(k) || k.includes(r.bw)));
+    if (!c.length) return null;
+    const sc = r => (r.ctx === x.ctx ? 0 : 4) + (r.by === 'reader' ? 0 : 2) + Math.abs(r.bw.length - k.length) / 100;
+    return c.sort((p, q) => sc(p) - sc(q))[0];
+  }
   function approved(x) {
-    const k = bare(x.w), r = RB[(x.ctx || '') + '|' + k] || RA[k];
+    const k = bare(x.w), r = RB[(x.ctx || '') + '|' + k] || RA[k] || near(x, k);
     if (!r) return x;
     const y = Object.assign({}, x, { rec: r, au: 'r:' + r.code, recited: r.by === 'menshawi' });
     D.audio[y.au] = r.src;
