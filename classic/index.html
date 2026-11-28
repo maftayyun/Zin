@@ -2324,6 +2324,7 @@ function signOpts(c) {
   const j = +c.id.slice(1), oth = c.opts.filter(o => o !== c.ans);
   return [c.ans, oth[j % oth.length], oth[(j + 2) % oth.length]].sort((a, b) => a.length - b.length);
 }
+const CTXQ = new Set(['waqf', 'tanween']);
 function quiz(c, hint) {
   const q = { card: c, hint: hint || '' };
   if (c.t === 'sign') return Object.assign(q, { ask: c.g === '١' ? 'ماذا تعني هذه العلامة؟' : 'ماذا تعني هذه الإشارة؟', top: `<div class="big q sg">${c.g.split(/\s+/).map(g => (MK0.test(g) ? 'ـ' : '') + esc(g)).join(' ')}</div>${c.ex[0] ? `<p class="ay"><span class="q">${esc(c.ex[0])}</span><small class="exsrc">${esc(c.sura)}</small></p>` : ''}`, opts: signOpts(c).map(o => ({ v: o, h: qwrap(esc(o)), cls: 'txt' })), ans: c.ans, ansH: qwrap(esc(c.ans)), why: '' });
@@ -2334,7 +2335,8 @@ function quiz(c, hint) {
   if (c.t !== 'reveal') return null;
   const row = T[c.k].rows[c.r], me = !c.cs && formOf(partOf(c, row[c.c]));
   const ex = `<div class="big q">${exOf(c)}</div>${EXI[T[c.k].kind] >= 0 && !c.exq ? lensOf([partOf(c, T[c.k].rows[c.r][EXI[T[c.k].kind]])], c.k) : ''}`;
-  if (me) {
+  // outside the chapters where the state is the lesson, every other form of the word is its other state: read it aloud, then uncover
+  if (me && CTXQ.has(c.ch)) {
     const ans = me.said || me.w, fs = [ans], RR = new Map([[ans, me.said ? me.sr : me.wr]]);
     if (me.said && me.w !== me.said) { fs.push(me.w); RR.set(me.w, me.wr); }   // read as written: the stop's commonest mistake
     row.forEach((cl, j) => { if (j === c.c || j === EXI[T[c.k].kind]) return; const u = formOf(partOf(c, cl)); if (u) [[u.said, u.sr], [u.w, u.wr]].forEach(([f, r]) => { if (f && !fs.includes(f)) { fs.push(f); RR.set(f, r); } }); });
