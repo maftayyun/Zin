@@ -148,5 +148,5 @@ window.D5 = (() => {
   window.__d5 = () => ({ T, x, key });
   // whether an exercise has a reading under it (for the tests: window.__zin carries T and cellText)
   const has = (s, L, api) => !!(s && READS.has(s.t) && itemFor(wordsOf(s, L, api)));
-  return { sync, has };
+  return { sync, has, approved };
 })();

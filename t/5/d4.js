@@ -94,6 +94,9 @@ window.D4 = (() => {
   // the reader's word: the site's reader saying it alone where recorded, else the ayah
   const wordUrl = x => x.wau && D.audio[x.wau] ? D.audio[x.wau] : '';
   const curT = () => T;   // ear() and verdict() draw for another reading too (D5, the reading inside an exercise)
+  // the approved recording (20 November 2026), where one is the exercise's: see d5.js
+  // where its clip is another ayah than the one the checker was built for, the checker's ayah stays, with its own recording
+  const appr = x => { const y = window.D5 && D5.approved && x ? D5.approved(x) : x; return x && x.ay && !y.ay ? x : y; };
   const refUrl = (x, t = T) => wordUrl(x) || t.reader();
   /* the madd: the device's timing separates a short madd from a long one and no more (by this method al-Minshawi's natural madd
      came out 1.3 to 2.0 harakat and his joined and separated ones 4.3 to 9.4, over 605 of his madds), so it says short or long;
@@ -239,7 +242,7 @@ window.D4 = (() => {
     const due = all.filter(x => back(R.r[rkey(x)])).sort((p, q) => (R.r[rkey(q)].last === 'again') - (R.r[rkey(p)].last === 'again'));
     const rest = all.filter(x => !back(R.r[rkey(x)])), voiced = x => x.au && D.audio[x.au] && x.ay;
     const seen = new Set(), items = due.concat(shuffle(rest.filter(voiced)), shuffle(rest.filter(x => !voiced(x)))).filter(x => !seen.has(rkey(x)) && seen.add(rkey(x))).slice(0, 7);
-    T = Z.sitting({ id: 'sada-' + ch, cases: [] }, items, draw); T.n = 50; T.load();
+    T = Z.sitting({ id: 'sada-' + ch, cases: [] }, items.map(appr), draw); T.n = 50; T.load();
     draw(); window.scrollTo(0, 0);
   }
 
@@ -266,7 +269,7 @@ window.D4 = (() => {
 
   function show(l, practice, a, o = {}) {
     api = a; cur = l; mode = practice ? 'p' : 'l'; box.style.display = ''; inLesson = o.lesson ? o : null;
-    if (practice) { if (!T || T.L !== LES[l.t4] || T.k !== l.k) { T = Z.sitting(LES[l.t4], steps(LES[l.t4], l.k), draw); T.k = l.k; T.n = 50; T.load(); } draw(); }
+    if (practice) { if (!T || T.L !== LES[l.t4] || T.k !== l.k) { T = Z.sitting(LES[l.t4], steps(LES[l.t4], l.k).map(appr), draw); T.k = l.k; T.n = 50; T.load(); } draw(); }
     else lesson();
     window.scrollTo(0, 0);
   }

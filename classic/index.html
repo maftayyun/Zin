@@ -1043,10 +1043,10 @@ html:not(.is-webkit) .w-page .q,html:not(.is-webkit) .w-ayah.q,html:not(.is-webk
 .mp ol .m{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
 .mp ol .ok .m{background:var(--ink);color:var(--paper)}
 .mp ol .nx em{color:var(--brand)}
-[data-c="terms"]{--ms:url(../img/ms-terms.jpg)}[data-c="haraka"]{--ms:url(../img/ms-haraka.jpg)}[data-c="sukun"]{--ms:url(../img/ms-sukun.jpg)}
-[data-c="tafkhim"]{--ms:url(../img/ms-tafkhim.jpg)}[data-c="shadda"]{--ms:url(../img/ms-shadda.jpg)}[data-c="muarra"]{--ms:url(../img/ms-muarra.jpg)}
-[data-c="tanween"]{--ms:url(../img/ms-tanween.jpg)}[data-c="madd"]{--ms:url(../img/ms-madd.jpg)}[data-c="waqf"]{--ms:url(../img/ms-waqf.jpg)}
-[data-c="ibtida"]{--ms:url(../img/ms-ibtida.jpg)}
+[data-c="terms"]{--ms:url(img/ms-terms.jpg)}[data-c="haraka"]{--ms:url(img/ms-haraka.jpg)}[data-c="sukun"]{--ms:url(img/ms-sukun.jpg)}
+[data-c="tafkhim"]{--ms:url(img/ms-tafkhim.jpg)}[data-c="shadda"]{--ms:url(img/ms-shadda.jpg)}[data-c="muarra"]{--ms:url(img/ms-muarra.jpg)}
+[data-c="tanween"]{--ms:url(img/ms-tanween.jpg)}[data-c="madd"]{--ms:url(img/ms-madd.jpg)}[data-c="waqf"]{--ms:url(img/ms-waqf.jpg)}
+[data-c="ibtida"]{--ms:url(img/ms-ibtida.jpg)}
 
 /* a part's page: its heading beside a page of an old mushaf */
 .ch-head{background:var(--paper);border-bottom:1px solid var(--line)}
@@ -1265,7 +1265,10 @@ const au = new Audio(); let playing = '';
 au.addEventListener('ended', () => { playing = ''; syncPlay(); if (LQ) LQ.t = setTimeout(lqNext, 700); });
 /* a recording: inside the page, or in its chapter's audio file, fetched once */
 const PACK = B.pack || {}, packs = {};
+/* the approved recording (rec.js, 20 November 2026) before any earlier one, where the page carries it */
+const APPR = code => window.REC && window.REC !== REC && window.REC[code] && window.REC[code].src;
 function srcOf(code) {
+  if (APPR(code)) return Promise.resolve(APPR(code));
   if (B.audio[code]) return Promise.resolve(B.audio[code]);
   const ch = PACK[code]; if (!ch) return Promise.resolve('');
   packs[ch] = packs[ch] || fetch(`zaudio/${ch}.json`).then(r => r.json()).catch(() => { delete packs[ch]; return {}; });
@@ -1277,7 +1280,7 @@ function play(code, inQueue) {
   playing = code; srcOf(code).then(src => { if (playing !== code) return; if (!src) throw 0; au.src = src; return au.play(); }).then(() => syncPlay()).catch(() => { playing = ''; syncPlay(); if (inQueue && LQ) LQ.t = setTimeout(lqNext, 300); });
 }
 /* a whole table, row by row: every recording in it that has arrived */
-const hasAu = code => !!(B.audio[code] || PACK[code]);
+const hasAu = code => !!(APPR(code) || B.audio[code] || PACK[code]);
 const placeOrder = p => p.split('-').map(Number);
 const tableCodes = k => Object.keys(REC).filter(p => p.startsWith(k + '-')).sort((a, b) => { const [, r1, c1] = placeOrder(a), [, r2, c2] = placeOrder(b); return r1 - r2 || c1 - c2; }).flatMap(p => REC[p].map(r => r.code)).filter(hasAu);
 let LQ = null;
