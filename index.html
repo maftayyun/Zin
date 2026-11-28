@@ -1503,13 +1503,7 @@ function home() {
       <figure class="promise"><p>${esc(B.quotes.kifaya)}</p><cite>${esc(B.front.author)}، من تمهيد الكتاب</cite></figure>
       <div class="row">${last ? `<a class="btn pri lg" data-c="${last.id}" href="${lastL ? `#l/${last.id}/${lastL.n}` : `#c/${last.id}`}">تابع: ${esc(split(last.title)[0])}${lastL ? '، الدرس ' + AR(lastL.n) : ''}</a><a class="lnk" href="#map">الفهرس${IC.go}</a>` : `<a class="btn pri lg" href="#w/fatiha">ابدأ بالفاتحة</a><a class="lnk" href="#l/terms/1">الدرس الأول${IC.go}</a>`}</div>
     </div>
-    <div class="scale" aria-labelledby="scaleH">
-      <div class="scale-h"><b id="scaleH">ميزان الحرف</b><small>زمن اللفظ بالحركة</small></div>
-      <ol class="sc">${B.scale.map(s => `<li data-c="${s.ch}"><a href="#c/${s.ch}"><span class="q">${esc(s.ex)}</span>${beads(s.v, 'md grow')}<small>${esc(s.cap)}</small></a></li>`).join('')}</ol>
-      <p class="legend"><b>${esc(haraka.t.split('=')[0])}</b> = ${esc(haraka.t.split('=').slice(1).join('=').trim())}</p>
-    </div>
   </div></section>
-  ${wHome()}
   <section class="sec" id="map" style="padding-top:clamp(24px,4vw,48px)"><div class="wrap">
     <div class="sec-h"><h2>الفهرس</h2><p>أبواب الكتاب بترتيبه. اضغط على باب لترى دروسه.</p></div>
     <ol class="map">${CH.map(mapTile).join('')}</ol>
@@ -2648,19 +2642,7 @@ function lessonSteps(L) {
   if (t && !scr.length) st.push({ t: 'read', head: k });
   let wr = r0;
   if (t && r0) { const cr = [r0].concat(rows.filter(r => r !== r0)).find(r => cardOf(k, r, L.ch)); if (cr != null) wr = cr; st.push(cr != null ? { t: 'worked', k, r: cr, cm: cardOf(k, cr, L.ch) } : { t: 'worked', k, r: r0 }); }
-  // the same word in two states, side by side; or the other ruling, from this part's other tables
   const used = new Set([r0, wr]);
-  if (t && r1) {
-    const two = cards.filter(c => c.r === r1 && c.t === 'reveal' && !c.cs && formOf(T[k].rows[r1][c.c]));
-    const a = two.find(c => c.ctx === 'waqf'), b = two.find(c => c.ctx !== 'waqf');
-    const fa = a && formOf(T[k].rows[r1][a.c]), fb = b && formOf(T[k].rows[r1][b.c]);
-    if (a && b && (fa.said || fa.w) !== (fb.said || fb.w)) { st.push({ t: 'contrast', k, r: r1, a, b }); used.add(r1); }
-    else if (cards.some(c => c.t === 'verdict')) {
-      const mine = cards.find(c => c.t === 'verdict' && c.r === r1) || cards.find(c => c.t === 'verdict');
-      const other = CARDS.find(c => c.t === 'verdict' && c.ch === L.ch && c.ans !== mine.ans && c.letter === mine.letter);
-      if (other) { st.push({ t: 'contrast', vd: [mine, other] }); used.add(mine.r); }
-    }
-  }
   // the fading: an example from each row not yet seen, in the book's order, the stop and the join in turn
   const items = [];
   if (t) {
@@ -2694,11 +2676,10 @@ function lessonSteps(L) {
     pool.push(q);
   }
   cards.filter(c => c.t === 'def').slice(0, 3).forEach(c => pool.push(quiz(c)));
-  // the games: find the letter, sort the forms, build the length, match the pairs; each where the table can give it
+  // the games: find the letter, build the length, match the pairs; each where the table can give it
   const games = [];
   if (t) {
     const f = findOf(k, r0); if (f) games.push({ t: 'find', f });
-    const so = sortOf(k, cards); if (so) games.push({ t: 'sort', so });
     const bq = pool.find(q => q.card && q.card.t === 'time' && BEADV[q.card.ans]);
     if (bq) { pool.splice(pool.indexOf(bq), 1); games.push({ t: 'beads', c: bq.card }); }
     const pr = pairsOf(k); if (pr) games.push({ t: 'pairs', pr });
